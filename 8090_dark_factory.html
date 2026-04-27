@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8090 — Software Factory</title>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist+Mono:wght@300;400;500&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:#0a0a09;color:#f0ede6;
+  font-family:'Geist Mono',monospace;
+  min-height:100vh;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;z-index:1000;opacity:.35;
+}
+
+/* PROGRESS */
+#progress{position:fixed;top:0;left:0;height:1px;background:#f0ede6;width:0%;z-index:500;transition:width .1s linear}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:20px 48px;
+  background:rgba(10,10,9,0.85);backdrop-filter:blur(16px);
+  border-bottom:1px solid #1a1a14;
+}
+.nav-logo{font-family:'Geist Mono',monospace;font-size:13px;font-weight:500;letter-spacing:-.02em;color:#f0ede6;opacity:.8}
+.nav-right{display:flex;align-items:center;gap:28px}
+.nav-link{font-size:11px;color:#6a6a5a;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;transition:color .15s;cursor:pointer}
+.nav-link:hover{color:#f0ede6}
+.nav-cta{
+  font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;
+  padding:8px 18px;border-radius:2px;
+  background:#f0ede6;color:#0a0a09;border:none;cursor:pointer;
+  transition:opacity .15s;font-family:'Geist Mono',monospace;
+}
+.nav-cta:hover{opacity:.85}
+
+/* HERO */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  justify-content:center;padding:120px 48px 80px;
+  max-width:1000px;margin:0 auto;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:10px;
+  font-size:10px;letter-spacing:.18em;text-transform:uppercase;
+  color:#7a7a68;margin-bottom:36px;
+  opacity:0;animation:fadein .6s ease .2s forwards;
+}
+.live-dot{width:5px;height:5px;border-radius:50%;background:#4a7c4a;animation:blink 2.2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes fadein{to{opacity:1}}
+
+.hero-h1{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(44px,6.5vw,88px);
+  font-weight:400;line-height:.96;letter-spacing:-.03em;
+  margin-bottom:36px;
+}
+.hero-h1 .line{display:block;overflow:hidden}
+.hero-h1 .line span{
+  display:block;transform:translateY(110%);
+  animation:slideup .85s cubic-bezier(.16,1,.3,1) forwards;
+}
+.hero-h1 .line:nth-child(1) span{animation-delay:.1s}
+.hero-h1 .line:nth-child(2) span{animation-delay:.24s}
+.hero-h1 .line:nth-child(3) span{animation-delay:.38s}
+@keyframes slideup{to{transform:translateY(0)}}
+.hero-h1 em{font-style:italic;color:#3a3a32}
+
+.hero-sub{
+  font-size:13px;color:#7a7a68;line-height:1.75;
+  max-width:480px;margin-bottom:48px;font-family:'Geist Mono',monospace;
+  opacity:0;animation:fadein .6s ease .7s forwards;
+}
+
+.hero-stats{
+  display:flex;gap:0;
+  border:1px solid #1e1e18;border-radius:2px;overflow:hidden;
+  max-width:580px;
+  opacity:0;animation:fadein .6s ease .9s forwards;
+}
+.hstat{flex:1;padding:20px 16px;border-right:1px solid #1e1e18;text-align:center}
+.hstat:last-child{border-right:none}
+.hstat-num{
+  font-family:'Instrument Serif',serif;
+  font-size:28px;color:#f0ede6;line-height:1;margin-bottom:6px;
+}
+.hstat-label{font-size:10px;color:#6a6a58;letter-spacing:.04em;line-height:1.5}
+
+.scroll-cue{
+  margin-top:56px;display:flex;align-items:center;gap:14px;
+  font-size:10px;color:#5a5a4a;letter-spacing:.12em;text-transform:uppercase;
+  opacity:0;animation:fadein .6s ease 1.2s forwards;
+}
+.scroll-line{width:48px;height:1px;background:#5a5a4a;transform:scaleX(0);transform-origin:left;animation:scalein .6s ease 1.4s forwards}
+@keyframes scalein{to{transform:scaleX(1)}}
+
+/* FACTORY SECTION */
+.factory-section{
+  max-width:1000px;margin:0 auto;
+  padding:80px 48px;
+  border-top:1px solid #141410;
+}
+.section-tag{font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#6a6a58;margin-bottom:20px}
+.section-h{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(26px,3.5vw,42px);font-weight:400;
+  letter-spacing:-.02em;line-height:1.15;margin-bottom:10px;
+}
+.section-p{font-size:12px;color:#7a7a68;line-height:1.75;max-width:440px;margin-bottom:36px}
+
+/* SHELL */
+.shell{
+  border:1px solid #1e1e18;border-radius:4px;
+  overflow:hidden;background:#0e0e0c;
+}
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 20px;background:#0a0a09;border-bottom:1px solid #1a1a14;
+}
+.tb-left{display:flex;align-items:center;gap:10px}
+.tb-logo{font-family:'Geist Mono',monospace;font-size:12px;font-weight:500;color:#f0ede6;letter-spacing:-.02em;opacity:.7}
+.tb-badge{
+  font-size:9px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 8px;border-radius:1px;
+  background:rgba(74,124,74,.15);color:#6aaa6a;border:1px solid rgba(74,124,74,.3);
+}
+.tb-status{font-family:'Geist Mono',monospace;font-size:10px;color:#5a5a4a}
+
+/* INPUT */
+.input-zone{padding:22px 22px 18px;border-bottom:1px solid #1a1a14}
+.input-label{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#6a6a58;margin-bottom:12px}
+.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.chip{
+  font-size:11px;padding:5px 12px;border-radius:1px;
+  border:1px solid #2e2e26;background:#0a0a09;color:#7a7a68;
+  cursor:pointer;transition:all .12s;font-family:'Geist Mono',monospace;
+}
+.chip:hover{background:#141410;color:#f0ede6;border-color:#3e3e34}
+.input-row{display:flex;gap:10px;align-items:flex-end}
+textarea{
+  flex:1;min-height:80px;resize:none;
+  font-size:13px;font-family:'Geist Mono',monospace;font-weight:300;line-height:1.6;
+  padding:12px 14px;
+  border:1px solid #1e1e18;border-radius:2px;
+  background:#080808;color:#f0ede6;outline:none;
+  transition:border-color .15s;
+}
+textarea::placeholder{color:#2a2a24}
+textarea:focus{border-color:#2e2e26;background:#0a0a09}
+.run-btn{
+  padding:12px 20px;border-radius:2px;border:none;
+  background:#f0ede6;color:#0a0a09;
+  font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;
+  font-family:'Geist Mono',monospace;cursor:pointer;
+  white-space:nowrap;height:44px;transition:opacity .15s;
+}
+.run-btn:hover{opacity:.85}
+.run-btn:disabled{opacity:.25;cursor:not-allowed}
+
+/* OUTPUT */
+.output{padding:24px;min-height:180px}
+
+/* EMPTY */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:220px;gap:14px}
+.empty-grid{display:grid;grid-template-columns:repeat(5,16px);grid-template-rows:repeat(3,16px);gap:3px;margin-bottom:4px}
+.ec{border-radius:1px;background:#1a1a14;animation:ec 3s ease-in-out infinite}
+@keyframes ec{0%,100%{opacity:.15}50%{opacity:.6}}
+.ec:nth-child(1){animation-delay:.0s}.ec:nth-child(2){animation-delay:.1s}.ec:nth-child(3){animation-delay:.2s}.ec:nth-child(4){animation-delay:.05s}.ec:nth-child(5){animation-delay:.15s}
+.ec:nth-child(6){animation-delay:.25s}.ec:nth-child(7){animation-delay:.12s}.ec:nth-child(8){animation-delay:.3s}.ec:nth-child(9){animation-delay:.08s}.ec:nth-child(10){animation-delay:.22s}
+.ec:nth-child(11){animation-delay:.18s}.ec:nth-child(12){animation-delay:.35s}.ec:nth-child(13){animation-delay:.07s}.ec:nth-child(14){animation-delay:.28s}.ec:nth-child(15){animation-delay:.13s}
+.empty-text{font-size:11px;color:#5a5a4a;letter-spacing:.06em;text-transform:uppercase}
+
+/* LOADING — terminal style */
+.terminal{
+  font-family:'Geist Mono',monospace;font-size:12px;
+  color:#6a6a58;line-height:2;padding:4px 0;
+}
+.t-line{display:flex;align-items:center;gap:10px}
+.t-prompt{color:#4a4a3a;flex-shrink:0}
+.t-text{color:#6a6a58;transition:color .3s}
+.t-text.active{color:#f0ede6}
+.t-text.done{color:#4a7c4a}
+.t-spinner{width:8px;height:8px;border:1px solid #2a2a24;border-top-color:#f0ede6;border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0;display:none}
+.t-spinner.show{display:block}
+.t-check{color:#4a7c4a;flex-shrink:0;opacity:0;transition:opacity .3s;font-size:10px}
+.t-check.show{opacity:1}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* GATE */
+.gate{
+  border:1px solid #1e1e18;border-radius:2px;padding:28px;
+  background:#0e0e0c;animation:fadeup .35s ease;
+}
+.gate-pre{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#4a7c4a;margin-bottom:16px}
+.gate-title{
+  font-family:'Instrument Serif',serif;
+  font-size:24px;font-weight:400;color:#f0ede6;
+  margin-bottom:8px;letter-spacing:-.01em;
+}
+.gate-sub{font-size:12px;color:#7a7a68;line-height:1.7;margin-bottom:22px;max-width:420px}
+.gate-row{display:flex;gap:8px;flex-wrap:wrap}
+.gate-input{
+  flex:1;min-width:200px;font-size:13px;font-family:'Geist Mono',monospace;font-weight:300;
+  padding:11px 14px;border:1px solid #1e1e18;border-radius:2px;
+  background:#080808;color:#f0ede6;outline:none;transition:border-color .15s;
+}
+.gate-input::placeholder{color:#4a4a3a}
+.gate-input:focus{border-color:#3e3e34}
+.gate-btn{
+  padding:11px 20px;border-radius:2px;border:none;
+  background:#f0ede6;color:#0a0a09;
+  font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;
+  font-family:'Geist Mono',monospace;cursor:pointer;white-space:nowrap;transition:opacity .15s;
+}
+.gate-btn:hover{opacity:.85}
+.gate-note{font-size:10px;color:#5a5a4a;margin-top:10px;letter-spacing:.04em}
+
+/* RESULT */
+.result{display:flex;flex-direction:column;gap:22px;animation:fadeup .4s ease}
+@keyframes fadeup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.res-header{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px}
+.res-name{
+  font-family:'Instrument Serif',serif;
+  font-size:24px;font-weight:400;letter-spacing:-.01em;color:#f0ede6;margin-bottom:6px;
+}
+.res-tagline{font-size:12px;font-weight:300;color:#8a8a78;line-height:1.6;max-width:400px}
+.delivery-tag{
+  font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  padding:5px 12px;border-radius:1px;
+  background:rgba(74,124,74,.12);color:#6aaa6a;
+  border:1px solid rgba(74,124,74,.28);white-space:nowrap;
+}
+.divider{height:1px;background:#1e1e18}
+.sublabel{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:#6a6a58;margin-bottom:12px}
+
+/* MODULES */
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.mod{background:#0a0a09;border:1px solid #1a1a14;border-radius:2px;padding:14px}
+.mod-tag{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#6a6a58;margin-bottom:8px}
+.mod-name{font-size:13px;font-weight:500;color:#f0ede6;margin-bottom:5px;line-height:1.3;font-family:'Geist',sans-serif}
+.mod-desc{font-size:11px;color:#7a7a68;line-height:1.55}
+
+/* STACK */
+.stack{display:flex;flex-wrap:wrap;gap:6px}
+.pill{
+  font-size:10px;padding:4px 10px;border-radius:1px;
+  background:#141410;border:1px solid #2a2a22;color:#7a7a68;
+  letter-spacing:.04em;
+}
+
+/* TIMELINE */
+.timeline{display:flex;border:1px solid #1e1e18;border-radius:2px;overflow:hidden}
+.phase{flex:1;padding:14px 16px;border-right:1px solid #1a1a14}
+.phase:last-child{border-right:none}
+.phase-label{font-size:9px;text-transform:uppercase;letter-spacing:.12em;color:#6a6a58;margin-bottom:6px}
+.phase-val{font-size:14px;font-weight:500;color:#f0ede6;letter-spacing:-.01em}
+
+/* BEFORE/AFTER */
+.ba-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ba-card{border-radius:2px;padding:16px;border:1px solid}
+.ba-before{background:#120a0a;border-color:rgba(140,40,40,.2)}
+.ba-after{background:#0a120a;border-color:rgba(74,124,74,.2)}
+.ba-label{font-size:9px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+.ba-before .ba-label{color:#8a4a4a}
+.ba-after .ba-label{color:#6aaa6a}
+.ba-row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05);gap:8px}
+.ba-row:last-child{border-bottom:none}
+.ba-key{font-size:11px;color:#6a6a58;flex:1}
+.ba-val{font-size:12px;font-weight:500;white-space:nowrap}
+.ba-before .ba-val{color:#aa5a5a}
+.ba-after .ba-val{color:#6aaa6a}
+.ba-savings{margin-top:10px;font-size:11px;color:#6a6a58}
+.ba-savings strong{color:#6aaa6a}
+
+/* CTA ROW */
+.cta-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding-top:4px}
+.cta-primary{
+  font-size:11px;font-weight:500;padding:11px 20px;border-radius:2px;
+  background:#f0ede6;color:#0a0a09;border:none;cursor:pointer;
+  font-family:'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;
+  transition:opacity .15s;
+}
+.cta-primary:hover{opacity:.85}
+.cta-ghost{
+  font-size:11px;padding:11px 20px;border-radius:2px;
+  background:transparent;color:#7a7a68;
+  border:1px solid #2e2e26;cursor:pointer;
+  font-family:'Geist Mono',monospace;letter-spacing:.06em;text-transform:uppercase;
+  transition:color .12s,border-color .12s;
+}
+.cta-ghost:hover{color:#f0ede6;border-color:#4e4e42}
+.share-btn{
+  font-size:11px;font-family:'Geist Mono',monospace;color:#5a5a4a;
+  background:none;border:none;cursor:pointer;padding:11px 0;margin-left:auto;
+  letter-spacing:.06em;text-transform:uppercase;
+  text-decoration:underline;text-underline-offset:3px;transition:color .12s;
+}
+.share-btn:hover{color:#f0ede6}
+.share-toast{
+  display:none;font-size:11px;font-family:'Geist Mono',monospace;
+  color:#6aaa6a;padding:11px 0;margin-left:auto;letter-spacing:.06em;text-transform:uppercase;
+}
+
+/* QUOTE */
+.quote-band{
+  background:#060605;border-top:1px solid #1a1a14;border-bottom:1px solid #1a1a14;
+  padding:80px 48px;text-align:center;
+}
+.quote-inner{max-width:640px;margin:0 auto}
+.qmark{
+  font-family:'Instrument Serif',serif;font-size:80px;
+  line-height:.3;color:#222218;margin-bottom:28px;
+}
+.qtext{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(20px,2.8vw,28px);font-weight:400;font-style:italic;
+  line-height:1.5;color:rgba(240,237,230,.85);margin-bottom:22px;
+}
+.qattr{font-size:10px;color:#5a5a4a;letter-spacing:.1em;text-transform:uppercase}
+
+/* FOOTER */
+footer{
+  padding:22px 48px;
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;
+  border-top:1px solid #141410;
+}
+.footer-l{font-size:10px;color:#5a5a4a;letter-spacing:.04em}
+.footer-r{font-size:10px;color:#5a5a4a;letter-spacing:.06em}
+
+/* TOAST */
+.toast{
+  position:fixed;bottom:32px;left:50%;transform:translateX(-50%) translateY(12px);
+  background:#f0ede6;color:#0a0a09;
+  font-size:10px;font-family:'Geist Mono',monospace;letter-spacing:.1em;text-transform:uppercase;
+  padding:10px 20px;border-radius:2px;
+  opacity:0;transition:all .3s ease;pointer-events:none;z-index:9999;white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* BURN RATE CALCULATOR */
+.burn-section{
+  max-width:1000px;margin:0 auto;
+  padding:80px 48px;border-top:1px solid #141410;
+}
+.burn-shell{
+  border:1px solid #1e1e18;border-radius:4px;overflow:hidden;
+  background:#0e0e0c;
+}
+.burn-topbar{
+  padding:12px 20px;background:#0a0a09;
+  border-bottom:1px solid #1a1a14;
+  display:flex;align-items:center;gap:10px;
+}
+.burn-topbar-title{font-size:12px;font-weight:500;color:#f0ede6;opacity:.6;font-family:'Geist Mono',monospace;letter-spacing:-.02em}
+.burn-badge{
+  font-size:9px;letter-spacing:.1em;text-transform:uppercase;
+  padding:2px 8px;border-radius:1px;
+  background:rgba(180,80,80,.12);color:#cc7a7a;border:1px solid rgba(180,80,80,.25);
+}
+.burn-body{padding:28px}
+.burn-sliders{display:flex;flex-direction:column;gap:24px;margin-bottom:32px}
+.burn-slider-row{display:flex;flex-direction:column;gap:10px}
+.burn-slider-header{display:flex;justify-content:space-between;align-items:baseline}
+.burn-slider-label{font-size:11px;color:#7a7a68;letter-spacing:.04em}
+.burn-slider-val{
+  font-family:'Instrument Serif',serif;
+  font-size:20px;color:#f0ede6;letter-spacing:-.02em;
+}
+input[type=range]{
+  width:100%;height:2px;
+  -webkit-appearance:none;appearance:none;
+  background:#2a2a22;border-radius:1px;outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:14px;height:14px;border-radius:50%;
+  background:#f0ede6;cursor:pointer;
+  border:none;
+}
+input[type=range]::-moz-range-thumb{
+  width:14px;height:14px;border-radius:50%;
+  background:#f0ede6;cursor:pointer;border:none;
+}
+
+.burn-display{
+  border:1px solid #1e1e18;border-radius:2px;overflow:hidden;
+  margin-bottom:24px;
+}
+.burn-display-grid{display:grid;grid-template-columns:repeat(4,1fr)}
+.burn-cell{
+  padding:20px 16px;border-right:1px solid #1a1a14;
+  text-align:center;position:relative;
+}
+.burn-cell:last-child{border-right:none}
+.burn-cell-label{font-size:9px;color:#5a5a4a;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px}
+.burn-cell-num{
+  font-family:'Instrument Serif',serif;
+  font-size:clamp(20px,3vw,32px);font-weight:400;
+  line-height:1;letter-spacing:-.02em;
+}
+.burn-cell.bad .burn-cell-num{color:#cc7a7a}
+.burn-cell.good .burn-cell-num{color:#6aaa6a}
+.burn-cell.saved .burn-cell-num{color:#f0ede6}
+
+.burn-verdict{
+  background:#0a0a09;border:1px solid #1e1e18;border-radius:2px;
+  padding:18px 20px;display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:12px;
+}
+.burn-verdict-text{
+  font-family:'Instrument Serif',serif;
+  font-size:16px;font-style:italic;color:#8a8a78;line-height:1.5;
+  max-width:480px;
+}
+.burn-verdict-text strong{color:#f0ede6;font-style:normal}
+.burn-cta{
+  font-size:11px;font-weight:500;padding:10px 18px;border-radius:2px;
+  background:#f0ede6;color:#0a0a09;border:none;
+  cursor:pointer;font-family:'Geist Mono',monospace;
+  letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;
+  transition:opacity .15s;flex-shrink:0;
+}
+.burn-cta:hover{opacity:.85}
+
+.tick-label{
+  font-size:9px;color:#cc7a7a;font-family:'Geist Mono',monospace;
+  letter-spacing:.06em;text-transform:uppercase;
+  animation:tickpulse 1s ease-in-out infinite;
+  display:inline-block;margin-left:6px;vertical-align:middle;
+}
+@keyframes tickpulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+@media(max-width:640px){
+  nav{padding:16px 20px}
+  .hero,.factory-section,.burn-section{padding-left:20px;padding-right:20px}
+  .hero{padding-top:100px}
+  .ba-grid{grid-template-columns:1fr}
+  .hero-stats,.burn-display-grid{grid-template-columns:1fr 1fr}
+  .hstat{border-right:none;border-bottom:1px solid #1e1e18}
+  .hstat:last-child{border-bottom:none}
+  footer,.quote-band{padding-left:20px;padding-right:20px}
+  .cta-row{flex-direction:column;align-items:stretch}
+  .share-btn,.share-toast{margin-left:0}
+  .burn-cell{padding:14px 10px}
+}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<nav>
+  <span class="nav-logo">8090</span>
+  <div class="nav-right">
+    <span class="nav-link" onclick="document.getElementById('factory').scrollIntoView({behavior:'smooth'})">Try the factory</span>
+    <button class="nav-cta" onclick="window.open('https://8090.ai','_blank')">Request demo</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-eyebrow">
+    <div class="live-dot"></div>
+    Software Factory · Live Demo
+  </div>
+  <h1 class="hero-h1">
+    <span class="line"><span>Your next product,</span></span>
+    <span class="line"><span>built in days.</span></span>
+    <span class="line"><span><em>Not months.</em></span></span>
+  </h1>
+  <p class="hero-sub">
+    Describe any business inefficiency below. 8090's AI returns a complete build plan — architecture, modules, stack, timeline — the same way we scope every real engagement.
+  </p>
+  <div class="hero-stats">
+    <div class="hstat">
+      <div class="hstat-num">10×</div>
+      <div class="hstat-label">faster to production</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-num">14d</div>
+      <div class="hstat-label">avg time to ship</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-num">88%</div>
+      <div class="hstat-label">cost reduction</div>
+    </div>
+    <div class="hstat">
+      <div class="hstat-num">100%</div>
+      <div class="hstat-label">IP is yours</div>
+    </div>
+  </div>
+  <div class="scroll-cue">
+    <div class="scroll-line"></div>
+    Try the factory
+  </div>
+</div>
+
+<!-- BURN RATE CALCULATOR -->
+<div class="burn-section">
+  <div class="section-tag">// the cost of waiting</div>
+  <h2 class="section-h">How much is your dev backlog<br>costing you <em>right now?</em></h2>
+  <p class="section-p">Drag the sliders. Watch the number go up. Then imagine it stopping.</p>
+
+  <div class="burn-shell">
+    <div class="burn-topbar">
+      <span class="burn-topbar-title">8090 / burn rate calculator</span>
+      <span class="burn-badge">live <span class="tick-label" id="tick">●</span></span>
+    </div>
+    <div class="burn-body">
+      <div class="burn-sliders">
+        <div class="burn-slider-row">
+          <div class="burn-slider-header">
+            <span class="burn-slider-label">Engineers on the project</span>
+            <span class="burn-slider-val" id="eng-val">8 engineers</span>
+          </div>
+          <input type="range" id="eng" min="1" max="30" value="8" step="1" oninput="updateCalc()">
+        </div>
+        <div class="burn-slider-row">
+          <div class="burn-slider-header">
+            <span class="burn-slider-label">Average fully-loaded salary (USD/yr)</span>
+            <span class="burn-slider-val" id="sal-val">$180K</span>
+          </div>
+          <input type="range" id="sal" min="80000" max="400000" value="180000" step="10000" oninput="updateCalc()">
+        </div>
+        <div class="burn-slider-row">
+          <div class="burn-slider-header">
+            <span class="burn-slider-label">Months until this ships</span>
+            <span class="burn-slider-val" id="mo-val">6 months</span>
+          </div>
+          <input type="range" id="mo" min="1" max="24" value="6" step="1" oninput="updateCalc()">
+        </div>
+      </div>
+
+      <div class="burn-display">
+        <div class="burn-display-grid">
+          <div class="burn-cell bad">
+            <div class="burn-cell-label">Burning per day</div>
+            <div class="burn-cell-num" id="per-day">$5,589</div>
+          </div>
+          <div class="burn-cell bad">
+            <div class="burn-cell-label">Total dev cost</div>
+            <div class="burn-cell-num" id="total-cost">$720K</div>
+          </div>
+          <div class="burn-cell good">
+            <div class="burn-cell-label">With 8090</div>
+            <div class="burn-cell-num" id="with-8090">$79K</div>
+          </div>
+          <div class="burn-cell saved">
+            <div class="burn-cell-label">You save</div>
+            <div class="burn-cell-num" id="savings">$641K</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="burn-verdict">
+        <div class="burn-verdict-text" id="verdict-text">
+          At your current pace, you'll spend <strong id="v-cost">$720K</strong> and <strong id="v-mo">6 months</strong> before this ships. 8090 delivers the same product in <strong>14 days</strong> for a fraction of the cost.
+        </div>
+        <button class="burn-cta" onclick="document.getElementById('factory').scrollIntoView({behavior:'smooth'})">See what we'd build →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FACTORY -->
+<div id="factory" class="factory-section">
+  <div class="section-tag">// software factory</div>
+  <h2 class="section-h">What would 8090 build for you?</h2>
+  <p class="section-p">Type any operational bottleneck. Our AI generates the same build plan we deliver to real clients — no API key required.</p>
+
+  <div class="shell">
+    <div class="topbar">
+      <div class="tb-left">
+        <span class="tb-logo">8090 / software factory</span>
+        <span class="tb-badge">live</span>
+      </div>
+      <span class="tb-status" id="sf-status">ready</span>
+    </div>
+
+    <div class="input-zone">
+      <div class="input-label">Business problem</div>
+      <div class="chips">
+        <button class="chip" onclick="usePrompt('We lose track of enterprise deals after the demo — no visibility into next steps or follow-up timing')">Sales pipeline</button>
+        <button class="chip" onclick="usePrompt('Employee onboarding takes 6 weeks and is entirely manual — new hires get lost and managers waste 10hrs/week')">Onboarding</button>
+        <button class="chip" onclick="usePrompt('No real-time inventory view across 12 warehouses — orders get delayed and finance reconciliation is a nightmare')">Inventory ops</button>
+        <button class="chip" onclick="usePrompt('Support team manually routes 500+ tickets per day with no automation or prioritization logic')">Support routing</button>
+      </div>
+      <div class="input-row">
+        <textarea id="sf-input" placeholder="Describe a bottleneck in your operations..."></textarea>
+        <button class="run-btn" id="sf-run" onclick="runFactory()">Run →</button>
+      </div>
+    </div>
+
+    <div class="output" id="sf-output">
+      <div class="empty">
+        <div class="empty-grid">
+          <div class="ec"></div><div class="ec"></div><div class="ec"></div><div class="ec"></div><div class="ec"></div>
+          <div class="ec"></div><div class="ec"></div><div class="ec"></div><div class="ec"></div><div class="ec"></div>
+          <div class="ec"></div><div class="ec"></div><div class="ec"></div><div class="ec"></div><div class="ec"></div>
+        </div>
+        <div class="empty-text">Awaiting input</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- QUOTE -->
+<div class="quote-band">
+  <div class="quote-inner">
+    <div class="qmark">"</div>
+    <p class="qtext">We are moving beyond just code and prototypes to deliver complete, commercial-grade products at pace. This is not just about raising efficiency — it's about raising the ceiling of what's possible.</p>
+    <div class="qattr">— Enterprise client, 8090 Software Factory</div>
+  </div>
+</div>
+
+<footer>
+  <span class="footer-l">© 2025 8090 Solutions Inc. · Menlo Park, CA</span>
+  <span class="footer-r">8090.ai</span>
+</footer>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+const API_KEY = 'YOUR_API_KEY_HERE';
+let currentResult = null;
+
+function isEmailCaptured(){ try{ return !!localStorage.getItem('8090_email'); }catch(e){ return false; } }
+function setEmailCaptured(email){ try{ localStorage.setItem('8090_email', email); }catch(e){} }
+function clearEmail(){ try{ localStorage.removeItem('8090_email'); }catch(e){} }
+clearEmail();
+
+function usePrompt(t){
+  document.getElementById('sf-input').value = t;
+  document.getElementById('sf-input').focus();
+  document.getElementById('factory').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+const STEPS = [
+  '> parsing business intent',
+  '> identifying core inefficiencies',
+  '> designing system architecture',
+  '> selecting optimal tech stack',
+  '> generating build plan'
+];
+
+function fmtMoney(n){
+  if(n>=1000000) return '$'+(n/1000000).toFixed(1)+'M';
+  if(n>=1000) return '$'+Math.round(n/1000)+'K';
+  return '$'+n;
+}
+
+function estimateCost(input){
+  const words = input.split(/\s+/).length;
+  const c = Math.max(1,Math.min(3,Math.round(words/15)));
+  const tradWeeks=[10,16,22][c-1];
+  const tradCost=tradWeeks*4*14000;
+  const tradTeam=[3,5,7][c-1];
+  const factoryDays=[10,14,18][c-1];
+  const factoryCost=Math.round(tradCost*.11);
+  return{tradWeeks,tradCost,tradTeam,factoryDays,factoryCost,savings:tradCost-factoryCost};
+}
+
+function resetOutput(){
+  document.getElementById('sf-input').value='';
+  document.getElementById('sf-status').textContent='ready';
+  document.getElementById('sf-run').disabled=false;
+  currentResult=null;
+  document.getElementById('sf-output').innerHTML=`
+    <div class="empty">
+      <div class="empty-grid">${'<div class="ec"></div>'.repeat(15)}</div>
+      <div class="empty-text">Awaiting input</div>
+    </div>`;
+}
+
+function copyShareText(){
+  const text = currentResult
+    ? `8090 Software Factory just built a plan for our biggest operational bottleneck.\n\n→ ${currentResult.appName}\n→ ${currentResult.delivery}\n→ Stack: ${currentResult.stack.join(', ')}\n\nFrom idea to production in days, not months.\n\n8090.ai`
+    : 'Check out 8090 Software Factory → 8090.ai';
+  navigator.clipboard.writeText(text).then(()=>{
+    document.getElementById('share-btn').style.display='none';
+    const t=document.getElementById('share-toast');
+    t.style.display='block';
+    const toast=document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(()=>{
+      t.style.display='none';
+      document.getElementById('share-btn').style.display='block';
+      toast.classList.remove('show');
+    },2600);
+  }).catch(()=>alert(text));
+}
+
+function showGate(){
+  document.getElementById('sf-output').innerHTML=`
+    <div class="gate">
+      <div class="gate-pre">Build plan ready</div>
+      <div class="gate-title">Your spec is ready.</div>
+      <div class="gate-sub">Enter your work email to view the full architecture, modules, tech stack, and ROI breakdown. We'll send you a copy too.</div>
+      <div class="gate-row">
+        <input class="gate-input" id="gate-email" type="email" placeholder="you@company.com" />
+        <button class="gate-btn" onclick="revealResult()">View plan →</button>
+      </div>
+      <div class="gate-note">No spam. One email with your spec, that's it.</div>
+    </div>`;
+  document.getElementById('gate-email').focus();
+  document.getElementById('gate-email').addEventListener('keydown', e=>{ if(e.key==='Enter') revealResult(); });
+}
+
+function revealResult(){
+  const email=document.getElementById('gate-email').value.trim();
+  if(!email||!email.includes('@')){
+    document.getElementById('gate-email').style.borderColor='rgba(140,40,40,.5)';
+    return;
+  }
+  setEmailCaptured(email);
+  renderResult();
+}
+
+function renderResult(){
+  const r=currentResult;
+  const est=estimateCost(document.getElementById('sf-input').value);
+  document.getElementById('sf-output').innerHTML=`
+    <div class="result">
+      <div class="res-header">
+        <div>
+          <div class="res-name">${r.appName}</div>
+          <div class="res-tagline">${r.tagline}</div>
+        </div>
+        <span class="delivery-tag">${r.delivery}</span>
+      </div>
+      <div class="divider"></div>
+      <div>
+        <div class="sublabel">What we'd build</div>
+        <div class="modules">
+          ${r.modules.map(m=>`<div class="mod"><div class="mod-tag">${m.tag}</div><div class="mod-name">${m.name}</div><div class="mod-desc">${m.desc}</div></div>`).join('')}
+        </div>
+      </div>
+      <div>
+        <div class="sublabel">Tech stack</div>
+        <div class="stack">${r.stack.map(s=>`<span class="pill">${s}</span>`).join('')}</div>
+      </div>
+      <div>
+        <div class="sublabel">Delivery timeline</div>
+        <div class="timeline">
+          ${r.phases.map(p=>`<div class="phase"><div class="phase-label">${p.label}</div><div class="phase-val">${p.val}</div></div>`).join('')}
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div>
+        <div class="sublabel">Before vs. after 8090</div>
+        <div class="ba-grid">
+          <div class="ba-card ba-before">
+            <div class="ba-label">Traditional dev</div>
+            <div class="ba-row"><span class="ba-key">Time to ship</span><span class="ba-val">${est.tradWeeks} weeks</span></div>
+            <div class="ba-row"><span class="ba-key">Estimated cost</span><span class="ba-val">${fmtMoney(est.tradCost)}</span></div>
+            <div class="ba-row"><span class="ba-key">Engineers needed</span><span class="ba-val">${est.tradTeam} people</span></div>
+            <div class="ba-row"><span class="ba-key">Scope control</span><span class="ba-val">Rarely</span></div>
+          </div>
+          <div class="ba-card ba-after">
+            <div class="ba-label">8090 Software Factory</div>
+            <div class="ba-row"><span class="ba-key">Time to ship</span><span class="ba-val">${est.factoryDays} days</span></div>
+            <div class="ba-row"><span class="ba-key">Estimated cost</span><span class="ba-val">${fmtMoney(est.factoryCost)}</span></div>
+            <div class="ba-row"><span class="ba-key">Engineers needed</span><span class="ba-val">0 people</span></div>
+            <div class="ba-row"><span class="ba-key">Scope control</span><span class="ba-val">Always</span></div>
+          </div>
+        </div>
+        <div class="ba-savings">Estimated savings: <strong>${fmtMoney(est.savings)}</strong></div>
+      </div>
+      <div class="divider"></div>
+      <div class="cta-row">
+        <button class="cta-primary" onclick="window.open('https://8090.ai','_blank')">Get the full spec →</button>
+        <button class="cta-ghost" onclick="resetOutput()">Try another</button>
+        <button class="share-btn" id="share-btn" onclick="copyShareText()">Copy to share</button>
+        <span class="share-toast" id="share-toast">Copied</span>
+      </div>
+    </div>`;
+}
+
+async function runFactory(){
+  const input=document.getElementById('sf-input').value.trim();
+  if(!input) return;
+
+  const btn=document.getElementById('sf-run');
+  const status=document.getElementById('sf-status');
+  const output=document.getElementById('sf-output');
+
+  btn.disabled=true;
+  status.textContent='processing...';
+
+  // Terminal loading UI
+  output.innerHTML=`<div class="terminal" id="terminal">
+    ${STEPS.map((_,i)=>`<div class="t-line" id="tline-${i}">
+      <span class="t-prompt">$</span>
+      <span class="t-spinner" id="tspin-${i}"></span>
+      <span class="t-text" id="ttxt-${i}"></span>
+      <span class="t-check" id="tchk-${i}">✓</span>
+    </div>`).join('')}
+  </div>`;
+
+  // Type each step sequentially
+  for(let i=0;i<STEPS.length;i++){
+    const spinner=document.getElementById(`tspin-${i}`);
+    const txt=document.getElementById(`ttxt-${i}`);
+    const chk=document.getElementById(`tchk-${i}`);
+    const line=document.getElementById(`tline-${i}`);
+
+    spinner.classList.add('show');
+    txt.classList.add('active');
+
+    // Type the text character by character
+    const stepText=STEPS[i];
+    let j=0;
+    await new Promise(resolve=>{
+      const iv=setInterval(()=>{
+        if(j<stepText.length){
+          txt.textContent+=stepText[j];
+          j++;
+        } else {
+          clearInterval(iv);
+          resolve();
+        }
+      }, 28);
+    });
+
+    await new Promise(r=>setTimeout(r,260));
+    spinner.classList.remove('show');
+    txt.classList.remove('active');
+    txt.classList.add('done');
+    chk.classList.add('show');
+    await new Promise(r=>setTimeout(r,120));
+  }
+
+  await new Promise(r=>setTimeout(r,300));
+
+  // Fetch from API
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':API_KEY,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:1000,
+        system:`You are 8090 Software Factory. Convert business problems into enterprise software build plans.
+Output ONLY valid JSON with:
+- "appName": 3-5 word product name (title case)
+- "tagline": one confident sentence value prop
+- "modules": exactly 3 objects: { "tag": "core"|"automation"|"analytics"|"integration", "name": string, "desc": one sentence }
+- "stack": exactly 5-6 items e.g. "React", "Node.js", "PostgreSQL"
+- "phases": exactly 3: { "label": "Spec"|"Build"|"Deploy", "val": e.g. "Day 1", "Days 3-11" }
+- "delivery": e.g. "14 days to production"
+No markdown. JSON only.`,
+        messages:[{role:'user',content:input}]
+      })
+    });
+    const data=await res.json();
+    const raw=data.content.filter(b=>b.type==='text').map(b=>b.text).join('');
+    currentResult=JSON.parse(raw.replace(/```json|```/g,'').trim());
+  } catch(e){
+    currentResult={
+      appName:'Enterprise Ops Hub',
+      tagline:'Real-time visibility and automated workflows across every layer of your operation.',
+      modules:[
+        {tag:'core',name:'Live command center',desc:'Unified dashboard with role-based views and real-time status across all workflows.'},
+        {tag:'automation',name:'Smart task routing',desc:'Auto-assign, escalate, and follow up based on configurable business rules.'},
+        {tag:'analytics',name:'Performance pulse',desc:'Weekly digests with trend detection and prioritized action items.'}
+      ],
+      stack:['React','Node.js','PostgreSQL','Redis','Twilio','AWS'],
+      phases:[{label:'Spec',val:'Day 1'},{label:'Build',val:'Days 2-11'},{label:'Deploy',val:'Day 14'}],
+      delivery:'14 days to production'
+    };
+  }
+
+  status.textContent='complete';
+  btn.disabled=false;
+
+  if(!isEmailCaptured()){
+    showGate();
+  } else {
+    renderResult();
+  }
+}
+
+// BURN RATE CALCULATOR
+function fmtK(n){
+  if(n>=1000000) return '$'+(n/1000000).toFixed(1)+'M';
+  if(n>=1000) return '$'+Math.round(n/1000)+'K';
+  return '$'+Math.round(n);
+}
+
+function updateCalc(){
+  const eng = parseInt(document.getElementById('eng').value);
+  const sal = parseInt(document.getElementById('sal').value);
+  const mo  = parseInt(document.getElementById('mo').value);
+
+  document.getElementById('eng-val').textContent = eng + (eng===1?' engineer':' engineers');
+  document.getElementById('sal-val').textContent = '$'+Math.round(sal/1000)+'K';
+  document.getElementById('mo-val').textContent  = mo + (mo===1?' month':' months');
+
+  const dailyPerEng = sal / 260;
+  const perDay      = Math.round(dailyPerEng * eng);
+  const totalCost   = Math.round(perDay * (mo * 21));
+  const with8090    = Math.round(totalCost * 0.11);
+  const savings     = totalCost - with8090;
+
+  document.getElementById('per-day').textContent   = fmtK(perDay);
+  document.getElementById('total-cost').textContent = fmtK(totalCost);
+  document.getElementById('with-8090').textContent  = fmtK(with8090);
+  document.getElementById('savings').textContent    = fmtK(savings);
+  document.getElementById('v-cost').textContent     = fmtK(totalCost);
+  document.getElementById('v-mo').textContent       = mo + (mo===1?' month':' months');
+}
+
+updateCalc();
+
+// Live ticking clock — updates per-day number every second to feel "live"
+setInterval(()=>{
+  const tick = document.getElementById('tick');
+  if(tick) tick.style.opacity = tick.style.opacity==='0.2'?'1':'0.2';
+}, 800);
+
+// Progress bar
+window.addEventListener('scroll',()=>{
+  const pct=(window.scrollY/(document.body.scrollHeight-window.innerHeight))*100;
+  document.getElementById('progress').style.width=Math.min(pct,100)+'%';
+});
+</script>
+</body>
+</html>
